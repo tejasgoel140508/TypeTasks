@@ -3,117 +3,138 @@ import {
   TaskStatus,
   addTask,
   advanceTask,
+  countByStatus,
   deleteTask,
   filterByStatus,
 } from "./model.js";
 
-// Application State
 let tasks: Task[] = [];
 let currentFilter: TaskStatus | "all" = "all";
 
-// DOM Elements with strict type assertions
 const taskForm = document.getElementById("task-form") as HTMLFormElement;
 const taskTitleInput = document.getElementById("task-title-input") as HTMLInputElement;
 const taskListElement = document.getElementById("task-list") as HTMLUListElement;
+const emptyState = document.getElementById("empty-state") as HTMLParagraphElement;
+const taskCount = document.getElementById("task-count") as HTMLSpanElement;
 const filterButtons = document.querySelectorAll<HTMLButtonElement>(".filter-btn");
 
-// Render Functions
-function render(): void {
-  // Clear existing items
-  taskListElement.innerHTML = "";
+function isTaskStatus(status: string | undefined): status is TaskStatus {
+  return status === "todo" || status === "in-progress" || status === "done";
+}
 
-  // Apply typed filter logic
+function render(): void {
+  taskListElement.replaceChildren();
+
   const visibleTasks =
-    currentFilter === "all"
-      ? tasks
-      : filterByStatus(tasks, currentFilter);
+    currentFilter === "all" ? tasks : filterByStatus(tasks, currentFilter);
 
   visibleTasks.forEach((task) => {
-    const li = document.createElement("li");
-    li.className = "task-item";
+    const item = document.createElement("li");
+    item.className = "task-item";
 
-    // Build badge HTML
-    const statusBadgeHtml = `<span class="status-badge ${task.status}">${task.status}</span>`;
+    const taskCopy = document.createElement("div");
+    taskCopy.className = "task-copy";
 
-    // Build advance action label based on status
-    const advanceLabel =
-      task.status === "todo"
-        ? "Start"
-        : task.status === "in-progress"
-        ? "Complete"
-        : "Done ✓";
+    const title = document.createElement("span");
+    title.className = "task-title";
+    title.textContent = task.title;
 
-    li.innerHTML = `
-      <span class="task-title">${escapeHtml(task.title)}</span>
-      ${statusBadgeHtml}
-      <div class="task-actions">
-        ${
-          task.status !== "done"
-            ? `<button class="action-btn advance-btn" data-id="${task.id}">${advanceLabel}</button>`
-            : ""
-        }
-        <button class="action-btn delete-btn" data-id="${task.id}">Delete</button>
-      </div>
-    `;
+    const badge = document.createElement("span");
+    badge.className = `status-badge ${task.status}`;
+    badge.textContent = task.status === "in-progress" ? "In progress" : task.status;
 
-    taskListElement.appendChild(li);
+    taskCopy.append(title, badge);
+    item.append(taskCopy);
+
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    if (task.status !== "done") {
+      const advanceButton = document.createElement("button");
+      advanceButton.className = "action-btn advance-btn";
+      advanceButton.type = "button";
+      advanceButton.dataset.id = String(task.id);
+      advanceButton.textContent = task.status === "todo" ? "Start" : "Finish";
+      advanceButton.setAttribute(
+        "aria-label",
+        `${task.status === "todo" ? "Start" : "Finish"} ${task.title}`,
+      );
+      actions.append(advanceButton);
+    }
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "action-btn delete-btn";
+    deleteButton.type = "button";
+    deleteButton.dataset.id = String(task.id);
+    deleteButton.textContent = "Remove";
+    deleteButton.setAttribute("aria-label", `Remove ${task.title}`);
+    actions.append(deleteButton);
+
+    item.append(actions);
+    taskListElement.append(item);
+  });
+
+  const total = tasks.length;
+  taskCount.textContent = `${total} ${total === 1 ? "task" : "tasks"}`;
+  emptyState.hidden = visibleTasks.length > 0;
+  emptyState.textContent =
+    total === 0
+      ? "Nothing on your list yet. Add one small thing to get started."
+      : `No ${currentFilter === "all" ? "" : `${currentFilter} `}tasks here. Try another view.`;
+
+  filterButtons.forEach((button) => {
+    const isActive = button.dataset.status === currentFilter;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+
+    const status = button.dataset.status;
+    const countElement = button.querySelector(".filter-count");
+    if (countElement && isTaskStatus(status)) {
+      countElement.textContent = String(countByStatus(tasks, status));
+    } else if (countElement && status === "all") {
+      countElement.textContent = String(total);
+    }
   });
 }
 
-function escapeHtml(str: string): string {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-// Event Listeners
-taskForm.addEventListener("submit", (e: SubmitEvent) => {
-  e.preventDefault();
+taskForm.addEventListener("submit", (event: SubmitEvent) => {
+  event.preventDefault();
   const title = taskTitleInput.value.trim();
   if (!title) return;
 
   tasks = addTask(tasks, title);
   taskTitleInput.value = "";
+  currentFilter = "all";
+  taskTitleInput.focus();
   render();
 });
 
-// Delegate item actions (Advance & Delete)
-taskListElement.addEventListener("click", (e: MouseEvent) => {
-  const target = e.target as HTMLElement;
-  const idAttr = target.getAttribute("data-id");
-  if (!idAttr) return;
+taskListElement.addEventListener("click", (event: MouseEvent) => {
+  if (!(event.target instanceof Element)) return;
 
-  const taskId = Number(idAttr);
+  const button = event.target.closest<HTMLButtonElement>("button[data-id]");
+  if (!button) return;
 
-  if (target.classList.contains("advance-btn")) {
+  const taskId = Number(button.dataset.id);
+  if (!Number.isInteger(taskId)) return;
+
+  if (button.classList.contains("advance-btn")) {
     tasks = advanceTask(tasks, taskId);
-    render();
-  } else if (target.classList.contains("delete-btn")) {
+  } else if (button.classList.contains("delete-btn")) {
     tasks = deleteTask(tasks, taskId);
-    render();
   }
+
+  render();
 });
 
-// Filter button handling
-filterButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    filterButtons.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-
-    const statusAttr = btn.getAttribute("data-status");
-    if (statusAttr === "all") {
-      currentFilter = "all";
-    } else if (
-      statusAttr === "todo" ||
-      statusAttr === "in-progress" ||
-      statusAttr === "done"
-    ) {
-      currentFilter = statusAttr as TaskStatus;
+filterButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const status = button.dataset.status;
+    if (status === "all" || isTaskStatus(status)) {
+      currentFilter = status;
+      render();
     }
-
-    render();
   });
 });
 
-// Initial Render
 render();
