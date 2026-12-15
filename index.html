@@ -1,45 +1,85 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TypeTasks - Task Tracker</title>
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <div class="app-container">
-    <header>
-      <h1>TypeTasks</h1>
-      <p>A type-safe task management system</p>
-    </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Daymark is a simple, thoughtful task board for making progress one step at a time."
+    />
+    <meta name="theme-color" content="#f3f1e9" />
+    <title>Daymark — a little progress, every day</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="masthead">
+        <a class="wordmark" href="./" aria-label="Daymark home">
+          <span class="mark" aria-hidden="true">d</span>
+          <span>daymark</span>
+        </a>
+        <span class="byline">A LITTLE PROGRESS, EVERY DAY</span>
+      </header>
 
-    <main>
-      <!-- Task Creation Form -->
-      <form id="task-form" class="task-form">
-        <input 
-          type="text" 
-          id="task-title-input" 
-          placeholder="What needs to be done?" 
-          required 
-          autocomplete="off"
-        />
-        <button type="submit" id="add-btn">Add Task</button>
-      </form>
+      <section class="board" aria-labelledby="page-title">
+        <div class="intro">
+          <p class="eyebrow"><span class="sun-mark" aria-hidden="true"></span> YOUR DAILY SPACE</p>
+          <h1 id="page-title">Make room for<br /><em>what matters.</em></h1>
+          <p class="intro-copy">
+            A quieter place to gather your thoughts and keep moving.
+          </p>
+        </div>
 
-      <!-- Filter Controls -->
-      <section class="filters">
-        <button class="filter-btn active" data-status="all">All</button>
-        <button class="filter-btn" data-status="todo">To Do</button>
-        <button class="filter-btn" data-status="in-progress">In Progress</button>
-        <button class="filter-btn" data-status="done">Done</button>
+        <form id="task-form" class="task-form">
+          <label class="sr-only" for="task-title-input">What would you like to do?</label>
+          <input
+            type="text"
+            id="task-title-input"
+            placeholder="Write down one thing…"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="add-btn"><span aria-hidden="true">＋</span> Add task</button>
+        </form>
+
+        <section class="list-section" aria-labelledby="list-heading">
+          <div class="list-heading">
+            <h2 id="list-heading">Your list</h2>
+            <span id="task-count" class="task-count" aria-live="polite">0 tasks</span>
+          </div>
+
+          <nav class="filters" aria-label="Filter tasks">
+            <button class="filter-btn active" type="button" data-status="all" aria-pressed="true">
+              All <span class="filter-count">0</span>
+            </button>
+            <button class="filter-btn" type="button" data-status="todo" aria-pressed="false">
+              To do <span class="filter-count">0</span>
+            </button>
+            <button class="filter-btn" type="button" data-status="in-progress" aria-pressed="false">
+              In progress <span class="filter-count">0</span>
+            </button>
+            <button class="filter-btn" type="button" data-status="done" aria-pressed="false">
+              Done <span class="filter-count">0</span>
+            </button>
+          </nav>
+
+          <ul id="task-list" class="task-list" aria-live="polite"></ul>
+          <p id="empty-state" class="empty-state"></p>
+        </section>
+
+        <footer class="board-footer">
+          <span>Small steps still move you forward.</span>
+          <span class="footer-spark" aria-hidden="true">✳</span>
+        </footer>
       </section>
-
-      <!-- Task List -->
-      <ul id="task-list" class="task-list"></ul>
+      <p class="credit">MADE FOR THE DAYS THAT ADD UP</p>
     </main>
-  </div>
-
-  <!-- Load compiled ES module script -->
-  <script type="module" src="app.js"></script>
-</body>
+  </body>
 </html>
